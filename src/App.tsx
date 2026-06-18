@@ -433,7 +433,14 @@ function App() {
       const data = await response.json();
       let rawContent = data.choices[0].message.content;
       rawContent = rawContent.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
-      const aiAction = JSON.parse(rawContent);
+      let aiAction;
+      try {
+        aiAction = JSON.parse(rawContent);
+      } catch (parseError) {
+        console.error("JSON Parse Error. Raw content:", rawContent);
+        // Если модель ответила просто текстом, выводим его
+        aiAction = { action: 'none', userReply: rawContent };
+      }
 
       if (aiAction.action === 'modify_schedule') {
         if (aiAction.create_events) for (const e of aiAction.create_events) await createGoogleEvent(e.title, e.dateISO, e.durationMinutes || 60, e.category);
@@ -447,8 +454,9 @@ function App() {
       setMessages(prev => [...prev, { id: Date.now().toString() + 'ai', text: reply, isUser: false }]);
       if (isVoiceModeEnabledRef.current) speakText(reply);
 
-    } catch (error) {
-      addAiMessage('Ошибка связи.');
+    } catch (error: any) {
+      console.error(error);
+      addAiMessage('Ошибка связи: ' + (error.message || 'Неизвестная ошибка'));
     } finally {
       setIsLoading(false);
     }
