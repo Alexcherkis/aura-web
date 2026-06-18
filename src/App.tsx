@@ -192,29 +192,44 @@ function App() {
     }
   }, [userMemory]);
 
-  // Авторизация Google (Auth Code Flow для получения refresh_token)
+  const exchangeCode = async (code: string) => {
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, redirect_uri: window.location.origin })
+      });
+      const data = await res.json();
+      
+      if (data.access_token) {
+        setGoogleToken(data.access_token);
+        localStorage.setItem('google_access_token', data.access_token);
+        if (data.refresh_token) {
+          localStorage.setItem('google_refresh_token', data.refresh_token);
+        }
+        addAiMessage("Отлично! Я подключилась к твоему Google Календарю надолго. Что запланируем?");
+      }
+    } catch (e) {
+      addAiMessage("Ошибка обмена токенов.");
+    }
+  };
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('code');
+    if (code) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      exchangeCode(code);
+    }
+  }, []);
+
   const login = useGoogleLogin({
     flow: 'auth-code',
+    ux_mode: 'redirect',
+    redirect_uri: window.location.origin,
     onSuccess: async (codeResponse) => {
-      try {
-        const res = await fetch('/api/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: codeResponse.code })
-        });
-        const data = await res.json();
-        
-        if (data.access_token) {
-          setGoogleToken(data.access_token);
-          localStorage.setItem('google_access_token', data.access_token);
-          if (data.refresh_token) {
-            localStorage.setItem('google_refresh_token', data.refresh_token);
-          }
-          addAiMessage("Отлично! Я подключилась к твоему Google Календарю надолго. Что запланируем?");
-        }
-      } catch (e) {
-        addAiMessage("Ошибка обмена токенов.");
-      }
+      // onSuccess сработает только если ux_mode почему-то отработает как popup
+      exchangeCode(codeResponse.code);
     },
     scope: 'https://www.googleapis.com/auth/calendar.events',
     onError: (error) => console.log('Login Failed:', error)

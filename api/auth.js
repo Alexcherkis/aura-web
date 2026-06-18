@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { code } = req.body;
+  const { code, redirect_uri } = req.body;
 
   if (!code) {
     return res.status(400).json({ error: 'Auth code is required' });
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         code,
         client_id: process.env.VITE_GOOGLE_CLIENT_ID,
         client_secret: process.env.GOOGLE_CLIENT_SECRET,
-        redirect_uri: 'postmessage', // Специальный URI для frontend postMessage flow
+        redirect_uri: redirect_uri || 'postmessage', // Принимаем динамический URI или фоллбэк
         grant_type: 'authorization_code',
       }),
     });
