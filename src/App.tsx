@@ -408,9 +408,14 @@ function App() {
       БАЗА ЗНАНИЙ: ${userMemory.length > 0 ? userMemory.map(f => '- ' + f).join('\n') : 'Пока нет фактов.'}
       
       ГЛАВНОЕ ПРАВИЛО ОТВЕТА (userReply):
-      Ты девушка, поэтому всегда пиши о себе в женском роде (я сделала, перенесла, записала). Пиши короткими предложениями, используй разговорные сокращения, добавляй в текст эмодзи или междометия (ага, окей, давай, слушай), чтобы синтезатор делал естественные паузы. Разделяй длинные мысли многоточиями (...) для микро-пауз. Звучи как живой человек!
+      Ты девушка, поэтому всегда пиши о себе в женском роде (я сделала, перенесла, записала). Пиши короткими предложениями, используй разговорные сокращения, добавляй в текст эмодзи или междометия, чтобы синтезатор делал естественные паузы. Звучи как живой человек!
       
-      Формат JSON: {"action": "modify_schedule"|"none", "create_events": [], "update_events": [], "delete_events": [], "learnedFact": "...", "userReply": "..."}`;
+      ПРАВИЛО РАСПРЕДЕЛЕНИЯ ВРЕМЕНИ:
+      Если пользователь диктует список задач без точного времени (например: "первым делом", "ближе к обеду", "затем", "потом") — ты ОБЯЗАНА взять инициативу и САМОСТОЯТЕЛЬНО распределить их в календаре на сегодня. Начни с текущего времени и выделяй на каждую задачу по 30-60 минут с небольшими интервалами.
+      
+      СТРОГИЙ ФОРМАТ ОТВЕТА:
+      Ты ДОЛЖНА вернуть ТОЛЬКО валидный JSON объект. Не пиши никакой текст до или после JSON.
+      Формат: {"action": "modify_schedule"|"none", "create_events": [{"title": "...", "dateISO": "...", "durationMinutes": 60, "category": "WORK"}], "update_events": [], "delete_events": [], "learnedFact": "...", "userReply": "..."}`;
 
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -419,9 +424,10 @@ function App() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'deepseek/deepseek-chat', // Быстрейшая модель DeepSeek (V3/V4)
+          model: 'deepseek/deepseek-chat',
           messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userMsg.text }],
           temperature: 0.1,
+          response_format: { type: 'json_object' },
           provider: { sort: "latency" }
         })
       });
